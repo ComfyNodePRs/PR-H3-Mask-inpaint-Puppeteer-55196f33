@@ -1,5 +1,2 @@
-# Files excluded from the published Comfy Registry package (gitignore syntax).
-__pycache__/
-*.pyc
-roto_data/
-files.zip
+test_puppeteer.py
+test_motion.cjs

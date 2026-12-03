@@ -1,16 +1,15 @@
 [project]
-name = "comfyui-animated-mask-editor"
-description = "Interactive editor for drawing animated, keyframed masks on a video/image batch in ComfyUI — circle, rectangle and bézier shapes with automatic keyframing, feathering and invert."
-version = "1.0.3"
+name = "comfyui-h3-maskpuppeteer"
+version = "0.2.2"
+description = "Interactive video mask animation and preparation for MiniMax H3 and ComfyUI."
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
-dependencies = [
-    "scipy",
-]
+dependencies = []
 
 [project.urls]
-Repository = "https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor"
+Upstream = "https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor"
+Repository = "https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer"
 
 [tool.comfy]
-PublisherId = "bisam20"
-DisplayName = "Animated Mask Editor"
+PublisherId = ""
+DisplayName = "H3 Mask Puppeteer"

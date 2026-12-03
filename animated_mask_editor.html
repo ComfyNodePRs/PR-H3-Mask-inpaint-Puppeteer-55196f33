@@ -6,7 +6,7 @@
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
-    <title>Animated Mask Drawer - Rotoscoping v2.0</title>
+    <title>H3 Mask Puppeteer — Mask Editor</title>
     <style>
         :root {
             --bg-0: #0d0e12;
@@ -19,8 +19,8 @@
             --text-muted: #8b92a1;
             --text-dim: #5c6373;
             --accent: #5b9dff;
-            --accent-2: #4a7fe0;
-            --accent-glow: rgba(91, 157, 255, 0.35);
+            --action-blue: #3867a8;
+            --action-blue-hover: #4475b7;
             --danger: #ff5c5c;
             --success: #3ddc84;
             --warn: #ffae42;
@@ -51,7 +51,7 @@
 
         .container {
             display: grid;
-            grid-template-columns: 272px 1fr 320px;
+            grid-template-columns: 272px minmax(0, 1fr) 320px;
             height: 100vh;
         }
 
@@ -71,9 +71,29 @@
 
         .timeline {
             background: var(--bg-1);
-            padding: 18px;
             border-left: 1px solid var(--border);
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .timeline-body {
+            flex: 1;
+            min-height: 0;
+            padding: 18px;
             overflow-y: auto;
+        }
+        .timeline-footer {
+            flex: none;
+            padding: 13px 18px 15px;
+            border-top: 1px solid var(--border-light);
+            background: var(--bg-2);
+        }
+        .save-hint {
+            margin-top: 7px;
+            color: #aab4bf;
+            font-size: 11px;
+            line-height: 1.4;
+            text-align: center;
         }
 
         h2 {
@@ -100,15 +120,14 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+            transition: background 0.15s, border-color 0.15s;
         }
 
         .tool-btn:hover { background: var(--bg-3); border-color: var(--border-light); }
         .tool-btn.active {
-            background: linear-gradient(135deg, var(--accent), var(--accent-2));
-            border-color: var(--accent);
-            color: #fff;
-            box-shadow: 0 0 0 1px var(--accent-glow), 0 4px 14px var(--accent-glow);
+            background: #2c323d;
+            border-color: #434b59;
+            color: var(--text);
         }
 
         .canvas-wrapper {
@@ -122,7 +141,9 @@
         }
 
         .canvas-container {
-            position: relative;
+            position: absolute;
+            top: 0;
+            left: 0;
             transform-origin: 0 0;
             transition: none;
             box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), var(--shadow);
@@ -175,12 +196,10 @@
 
         .controls {
             background: var(--bg-1);
-            padding: 14px 18px;
-            display: flex;
-            gap: 14px;
-            align-items: center;
+            padding: 10px 14px;
             border-top: 1px solid var(--border);
         }
+        .transport-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
         .control-group {
             display: flex;
@@ -215,18 +234,15 @@
             width: 16px;
             height: 16px;
             border-radius: 50%;
-            background: var(--accent);
-            border: 2px solid #fff;
-            box-shadow: 0 0 8px var(--accent-glow);
-            transition: transform 0.1s;
+            background: #a6b0bd;
+            border: 2px solid var(--bg-1);
         }
-        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
         input[type="range"]::-moz-range-thumb {
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background: var(--accent);
-            border: 2px solid #fff;
+            background: #a6b0bd;
+            border: 2px solid var(--bg-1);
             cursor: pointer;
         }
 
@@ -238,12 +254,11 @@
             color: var(--text);
             border-radius: var(--radius-sm);
             font-size: 13px;
-            transition: border-color 0.15s, box-shadow 0.15s;
+            transition: border-color 0.15s;
         }
         input:focus, select:focus {
-            outline: none;
+            outline: 1px solid var(--accent);
             border-color: var(--accent);
-            box-shadow: 0 0 0 2px var(--accent-glow);
         }
 
         .shape-list {
@@ -264,26 +279,26 @@
             display: flex;
             gap: 8px;
             align-items: center;
-            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+            transition: background 0.15s, border-color 0.15s;
         }
 
         .shape-item:hover { background: var(--bg-3); border-color: var(--border-light); }
         .shape-item.selected {
-            border-color: var(--accent);
-            background: rgba(91, 157, 255, 0.08);
-            box-shadow: inset 0 0 0 1px var(--accent-glow);
+            border-color: #383f4c;
+            background: #2a303b;
         }
+        .shape-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; }
 
         .shape-name-input {
-            background: var(--bg-1) !important;
-            border: 1px solid var(--border) !important;
+            background: transparent !important;
+            border: 1px solid transparent !important;
             color: var(--text) !important;
             font-size: 12px !important;
             padding: 5px 7px !important;
             border-radius: 5px !important;
             width: 100% !important;
         }
-        .shape-name-input:focus { border-color: var(--accent) !important; outline: none; }
+        .shape-name-input:focus { background: var(--bg-1) !important; border-color: var(--border-light) !important; outline: none; }
 
         .delete-btn {
             background: transparent;
@@ -313,7 +328,7 @@
             transition: background 0.15s, border-color 0.15s, color 0.15s;
         }
         .layer-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-        .layer-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .layer-btn:hover:not(:disabled) { background: #333a47; border-color: var(--border-light); color: #fff; }
 
         .keyframe-track {
             background: var(--bg-2);
@@ -388,14 +403,13 @@
             position: absolute;
             width: 2px;
             height: 100%;
-            background: var(--danger);
+            background: #bcc5d4;
             pointer-events: none;
             z-index: 3;
-            box-shadow: 0 0 6px rgba(255, 92, 92, 0.7);
         }
 
         .play-btn {
-            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            background: var(--action-blue);
             border: none;
             color: #fff;
             padding: 9px 18px;
@@ -403,9 +417,26 @@
             cursor: pointer;
             font-size: 13px;
             font-weight: 600;
-            transition: filter 0.15s, box-shadow 0.15s;
+            transition: background 0.15s;
         }
-        .play-btn:hover { filter: brightness(1.1); box-shadow: 0 4px 14px var(--accent-glow); }
+        .play-btn:hover:not(:disabled) { background: var(--action-blue-hover); }
+        .motion-panel { margin: 0 0 12px; }
+        .motion-panel h3 { margin: 0 0 8px; font-size: 13px; }
+        .motion-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 8px; margin-bottom: 7px; }
+        .motion-panel fieldset { border: 1px solid #59616f; border-radius: 8px; margin: 0 0 12px; padding: 9px 10px 6px; min-width: 0; }
+        .motion-panel legend { font-weight: 650; color: #eef1f5; padding: 0 6px; }
+        .controls #frameSlider { flex: 1; min-width: 60px; }
+        .controls .preview-btn, .controls .reset-btn { white-space: nowrap; padding: 7px 10px; border: 1px solid #59616f; border-radius: 6px; background: #313845; color: #eef1f5; cursor: pointer; }
+        .controls .preview-btn:hover { background: #3a424f; }
+        .controls .reset-btn { background: #efb8b8; color: #4a2228; border-color: #d9989c; font-weight: 650; }
+        .controls .reset-btn:hover { background: #f6c9c9; }
+        .motion-panel button:not(.play-btn), .motion-panel select { background: #373e4b; color: #f0f3f5; border: 1px solid #606b79; border-radius: 5px; padding: 4px 6px; }
+        .play-btn:disabled { opacity: .48; cursor: default; }
+        .motion-panel small { display: block; color: #aab4bf; line-height: 1.4; margin-top: 6px; }
+        #mp-status { margin-top: 7px; min-height: 17px; color: #aab4bf; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+        @media (max-width: 1050px) { .transport-row #frameSlider { flex-basis: 100%; } }
+        .motion-cue { position: absolute; z-index: 20; pointer-events: none; top: 45%; left: 50%; transform: translate(-50%, -50%); color: #fff; background: #181d25cf; border: 1px solid #aeb9ca; border-radius: 15px; padding: 5px 22px; font-size: clamp(42px, 10vw, 100px); font-weight: 700; }
+        #addMaskHint { position:absolute; z-index:90; left:14px; top:14px; pointer-events:none; padding:8px 12px; border-radius:6px; color:#e4ffeb; background:#243c2ce8; border:1px solid #84bc93; }
 
         .frame-display {
             color: var(--text-muted);
@@ -416,18 +447,18 @@
 
         .save-btn {
             width: 100%;
-            background: linear-gradient(135deg, var(--success), #2bbf6e);
-            color: #04130a;
+            background: #dce4ec;
+            color: #232d3a;
             padding: 13px;
-            border: none;
+            border: 1px solid #dce4ec;
             border-radius: var(--radius-sm);
             cursor: pointer;
             font-weight: 700;
-            margin-top: 16px;
             font-size: 14px;
-            transition: filter 0.15s, box-shadow 0.15s;
+            transition: background 0.15s;
         }
-        .save-btn:hover { filter: brightness(1.08); box-shadow: 0 4px 18px rgba(61, 220, 132, 0.3); }
+        .save-btn:hover { background: #edf2f7; border-color: #edf2f7; }
+        .save-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
         .status {
             margin-top: 12px;
@@ -451,30 +482,6 @@
             color: var(--danger);
             display: block;
         }
-
-        .auto-keyframe-indicator {
-            background: rgba(255, 92, 92, 0.12);
-            border: 1px solid rgba(255, 92, 92, 0.3);
-            color: #ff8a8a;
-            padding: 8px 11px;
-            border-radius: var(--radius-sm);
-            font-size: 11px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin: 4px 0 14px;
-        }
-        .auto-keyframe-indicator::before {
-            content: '';
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--danger);
-            box-shadow: 0 0 7px var(--danger);
-            animation: pulse 1.5s infinite;
-        }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
         .loading {
             position: absolute;
@@ -503,46 +510,25 @@
         <!-- Left Sidebar - Tools -->
         <div class="sidebar">
             <h2>Tools</h2>
-            <button class="tool-btn active" data-tool="select">Select/Move</button>
             <button class="tool-btn" data-tool="circle">Circle</button>
-            <button class="tool-btn" data-tool="rectangle">Rectangle</button>
+            <button class="tool-btn active" data-tool="rectangle">Square</button>
             <button class="tool-btn" data-tool="bezier">Bezier Path</button>
-            
-            <div class="auto-keyframe-indicator">
-                Auto-Keyframe Active
-            </div>
 
-            <button class="tool-btn active" onclick="toggleOutlines()" id="toggleOutlinesBtn" style="margin-top: 10px;">
-                👁️ Hide Outlines
-            </button>
-
-            <h2 style="margin-top: 20px;">Video Info</h2>
-            <div class="video-info" id="videoInfo">
-                Loading video...
+            <h2 style="margin-top: 16px;">Mask movement</h2>
+            <label for="mp-mode" style="display:block">
+                <select id="mp-mode" aria-label="Mask movement" class="tool-btn" style="margin-bottom:4px">
+                    <option value="raw" selected>Raw</option>
+                    <option value="smooth">Smooth</option>
+                </select>
+            </label>
+            <div style="font-size:11px;color:#aab4bf;line-height:1.4;margin-bottom:12px">
+                Raw follows your moves as recorded.<br>
+                Smooth reduces small jumps without changing the original recording.
             </div>
-            
-            <div style="font-size: 11px; color: #666; margin-bottom: 15px; line-height: 1.4;">
-                🖱️ <strong>Navigation:</strong><br>
-                • Scroll wheel: Zoom in/out<br>
-                • Middle-click + drag: Pan<br>
-                • ← → : Change frames<br>
-                <br>
-                ✨ <strong>Selection:</strong><br>
-                • Click: Select shape<br>
-                • Shift+Click: Add to selection<br>
-                • Drag box: Multi-select<br>
-                • Ctrl+Z: Undo<br>
-                <br>
-                🎨 <strong>Bezier Tool:</strong><br>
-                • Click to add points<br>
-                • Enter: Finish shape<br>
-                • Esc: Cancel<br>
-                <br>
-                💡 <strong>Animation:</strong><br>
-                • Move shapes to create keyframes<br>
-                • Rotation included automatically!<br>
-                • Smooth interpolation between frames
-            </div>
+            <button type="button" class="tool-btn" id="addMaskButton" onclick="beginAddMask()">＋ Add mask</button>
+            <label for="maskColor" style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+                Mask color <input type="color" id="maskColor" value="#ff0000" title="Set the selected mask's color for Preview and Reference to Video">
+            </label>
             
             <h2>Properties</h2>
             <div class="control-group">
@@ -551,39 +537,27 @@
             </div>
             
             <div class="control-group">
-                <label>Opacity: <span id="opacityValue">100</span>%</label>
-                <input type="range" id="opacity" min="0" max="100" value="100">
-                <button class="tool-btn" onclick="addOpacityKeyframe()" style="margin-top: 5px; padding: 8px; font-size: 13px; background: #4a9eff;">
-                    🔑 Keyframe Opacity
-                </button>
-            </div>
-            
-            <div class="control-group">
-                <label>Rotation: <span id="rotationValue">0</span>°</label>
-                <input type="range" id="rotation" min="-180" max="180" value="0">
-                <button class="tool-btn" onclick="addRotationKeyframe()" style="margin-top: 5px; padding: 8px; font-size: 13px; background: #4a9eff;">
-                    🔑 Keyframe Rotation
-                </button>
-            </div>
-            
-            <div class="control-group">
-                <label>Stencil Mode</label>
-                <select id="stencilMode">
-                    <option value="add">Add (Normal)</option>
-                    <option value="subtract">Subtract</option>
-                    <option value="intersect">Intersect</option>
-                    <option value="difference">Difference</option>
-                </select>
+                <label>Mask opacity: <span id="opacityValue">100</span>%</label>
+                <input type="range" id="opacity" min="0" max="100" value="100"
+                    title="Changing opacity is saved on the current frame automatically.">
             </div>
             
             <h2 style="margin-top: 20px;">Shapes</h2>
             <div class="shape-list" id="shapeList"></div>
+            <h2 style="margin-top: 20px;">Video Info</h2>
+            <div class="video-info" id="videoInfo">Loading video...</div>
+            <p style="font-size:11px;color:#aab4bf;line-height:1.4;margin:0 0 12px">
+                Fun ControlNet: one combined mask. For multiple color-marked regions, connect
+                <b>reference_video</b> to <b>MiniMax H3 Reference to Video</b> and name the colors in the prompt.
+            </p>
         </div>
         
         <!-- Center - Canvas -->
         <div class="canvas-area">
             <div class="canvas-wrapper" id="canvasWrapper">
                 <div class="loading" id="loading">Loading video frames...</div>
+                <div id="addMaskHint" role="status" hidden>Choose a color, then click on the video to place the mask.</div>
+                <div id="mp-cue" class="motion-cue" aria-hidden="true" hidden></div>
                 <div class="zoom-controls">
                     <button class="zoom-btn" onclick="zoomIn()" title="Zoom In">+</button>
                     <div class="zoom-display" id="zoomDisplay">100%</div>
@@ -595,36 +569,51 @@
                     <canvas id="maskCanvas"></canvas>
                 </div>
             </div>
-            <div class="controls">
-                <button class="play-btn" onclick="togglePlayback()">▶ Play</button>
-                <span class="frame-display">Frame: <span id="currentFrame">0</span> / <span id="totalFrames">0</span></span>
-                <input type="range" id="frameSlider" min="0" max="100" value="0" style="flex: 1;">
+            <div class="controls" aria-label="Playback and frame navigation">
+                <div class="transport-row">
+                    <button class="play-btn" id="mp-play" type="button" title="Play from the first frame and allow mask movement" onclick="togglePlayback()">▶ Play</button>
+                    <button class="preview-btn" id="mp-preview" type="button" title="Play the result without recording" onclick="togglePlayback(true)">Preview</button>
+                    <button class="reset-btn" id="mp-reset" type="button" title="Clear mask movement and return to the first frame; keep shapes">Reset</button>
+                    <span class="frame-display"><span id="currentFrame">0</span> / <span id="totalFrames">0</span></span>
+                    <input type="range" id="frameSlider" aria-label="Select frame" min="0" max="0" value="0">
+                </div>
+                <div id="mp-status" role="status">Choose Manual or Play to move a mask.</div>
             </div>
         </div>
         
         <!-- Right Sidebar - Timeline -->
         <div class="timeline">
+            <div class="timeline-body">
             <h2>Timeline & Keyframes</h2>
             
-            <div style="font-size: 11px; color: #888; margin-bottom: 10px; line-height: 1.5;">
-                <div style="margin-bottom: 5px;">
-                    <span style="display: inline-block; width: 12px; height: 12px; background: #4a9eff; border-radius: 2px; vertical-align: middle;"></span>
-                    <span style="margin-left: 5px;">Position/Size/Rotation</span>
-                </div>
-                <div>
-                    <span style="display: inline-block; width: 12px; height: 12px; background: #ff9944; border-radius: 2px; vertical-align: middle;"></span>
-                    <span style="margin-left: 5px;">Opacity Only</span>
-                </div>
-            </div>
-            
-            <p style="font-size: 12px; color: #888; margin-bottom: 15px;">
-                Move shapes at different frames to create keyframes automatically!
-            </p>
+            <section id="mp-panel" aria-label="Motion recording" class="motion-panel">
+                <fieldset>
+                    <legend>Manual frame select</legend>
+                    <div class="motion-row">
+                        <button id="mp-prev" type="button" aria-label="Previous frame">←</button>
+                        <button id="mp-next" type="button" aria-label="Next frame">→</button>
+                        <button class="play-btn" id="mp-manual" type="button">Start Manual</button>
+                    </div>
+                    <small>Press <b>Start Manual</b>. Choose a frame, then hold the left mouse button to drag the mask. Release to place it. Repeat on the frames you want to adjust.</small>
+                </fieldset>
+                <fieldset>
+                    <legend>Play all frames</legend>
+                    <div class="motion-row">
+                        <label>Speed <select id="mp-speed"><option value="1" selected>1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option><option value=".1">0.1×</option></select></label>
+                        <label>Countdown <select id="mp-count"><option>0</option><option selected>3</option><option>5</option></select> s</label>
+                    </div>
+                    <small>Press <b>Play</b> below the video. Left-click the mask once, then move the mouse without holding the button. Click again to release. <b>Preview</b> plays without recording.</small>
+                </fieldset>
+                <small>Wheel resizes the selected or grabbed mask. Use + / − to zoom the video.</small>
+            </section>
             
             <div id="keyframeTracks"></div>
-            
-            <button class="save-btn" onclick="saveToComfyUI()">💾 Save & Return to ComfyUI</button>
-            <div id="status" class="status"></div>
+            </div>
+            <footer class="timeline-footer">
+                <button type="button" class="save-btn" onclick="saveToComfyUI()" aria-describedby="saveHint">Save mask &amp; return</button>
+                <div id="saveHint" class="save-hint">Back in ComfyUI, press Run to update the outputs.</div>
+                <div id="status" class="status" role="status"></div>
+            </footer>
         </div>
     </div>
     
@@ -652,7 +641,8 @@
         console.log("=== MASK EDITOR V2.0 LOADED ===");
 
         // Identify which Roto node opened this editor so all state is per-node.
-        const nodeId = new URLSearchParams(location.search).get('node');
+        const editorParams = new URLSearchParams(location.search);
+        const nodeId = editorParams.get('node'), editorToken = editorParams.get('editor');
         const nodeQuery = nodeId !== null ? `?node=${encodeURIComponent(nodeId)}` : '';
         const nodeParam = nodeId !== null ? `&node=${encodeURIComponent(nodeId)}` : '';
 
@@ -662,15 +652,52 @@
         let selectedShape = null;
         let selectedShapes = []; // Multi-select support
         let selectedHandle = null;
-        let currentTool = 'select';
+        let currentTool = 'rectangle';
+        let fitMode = true;
+        let maskColor = '#ff0000';
+        let pendingMaskColor = null;
+        const maskPalette = ['#ff0000','#0080ff','#16d05b','#ffd400','#e733d8','#00e1e1',
+            '#ff8300','#8e5cff','#ffffff','#303030'];
+        const validMaskColor = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
+        const primaryColor = (shape,index=0) => validMaskColor(shape.color) ? shape.color.toLowerCase() :
+            index===0 ? maskColor : maskPalette[index%maskPalette.length];
+        function nextMaskColor() {
+            if(!shapes.length) return maskColor;
+            const used=new Set(shapes.map(primaryColor));
+            return maskPalette.find(color=>!used.has(color)) ?? maskPalette[shapes.length%maskPalette.length];
+        }
+        function cancelMaskPlacement() {
+            if(pendingMaskColor===null) return;
+            pendingMaskColor=null;
+            document.getElementById('addMaskHint').hidden=true;
+            document.getElementById('maskColor').value=selectedShape?.color || maskColor;
+        }
+        function beginAddMask() {
+            if(motionSession) return;
+            if(!hasPreparedVideo) {
+                statusMotion('Run this node in ComfyUI first to prepare the video.');
+                return;
+            }
+            if(isDrawingBezier) finishBezier();
+            setActiveTool('rectangle');
+            pendingMaskColor=nextMaskColor();
+            const picker=document.getElementById('maskColor');
+            picker.value=pendingMaskColor;
+            document.getElementById('addMaskHint').hidden=false;
+            statusMotion('Choose a color, then click on the video to place the mask.');
+            try {
+                if(typeof picker.showPicker==='function') picker.showPicker();
+                else picker.click();
+            } catch { picker.click(); }
+        }
         let currentFrame = 0;
         let totalFrames = 100;
-        let isPlaying = false;
         let isDragging = false;
         let isDraggingHandle = false;
         let dragStart = null;
         let hasUnsavedChanges = false;
-        let videoFrameCache = {};
+        const videoFrameCache = new Map(), pendingFrames = new Map();
+        let frameRequest = 0, visibleFrame = null;
         let videoWidth = 0;
         let videoHeight = 0;
 
@@ -713,7 +740,6 @@
         let panStartY = 0;
         
         // Outline visibility toggle
-        let showOutlines = true;
         
         // Initialize
         window.onload = async () => {
@@ -722,6 +748,7 @@
             maskCanvas = document.getElementById('maskCanvas');
             maskCtx = maskCanvas.getContext('2d');
             
+            setupMotion();
             await loadVideoInfo();
             setCanvasSize();
             await loadFromComfyUI();
@@ -730,6 +757,7 @@
             // Tool selection
             document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
                 btn.addEventListener('click', (e) => {
+                    cancelMaskPlacement();
                     document.querySelectorAll('.tool-btn[data-tool]').forEach(b => b.classList.remove('active'));
                     e.target.classList.add('active');
                     currentTool = e.target.dataset.tool;
@@ -748,7 +776,6 @@
             
             // Pan and zoom events
             const wrapper = document.getElementById('canvasWrapper');
-            wrapper.addEventListener('wheel', onWheel, { passive: false });
             wrapper.addEventListener('mousedown', onWrapperMouseDown);
             wrapper.addEventListener('mousemove', onWrapperMouseMove);
             wrapper.addEventListener('mouseup', onWrapperMouseUp);
@@ -765,28 +792,20 @@
                 
                 if (e.key === 'ArrowRight') {
                     e.preventDefault();
-                    if (currentFrame < totalFrames - 1) {
-                        currentFrame++;
-                        document.getElementById('currentFrame').textContent = currentFrame;
-                        document.getElementById('frameSlider').value = currentFrame;
-                        loadVideoFrame(currentFrame);
-                        render();
-                        updateKeyframeTracks();
-                    }
+                    seekManualFrame(currentFrame + 1);
                 } else if (e.key === 'ArrowLeft') {
                     e.preventDefault();
-                    if (currentFrame > 0) {
-                        currentFrame--;
-                        document.getElementById('currentFrame').textContent = currentFrame;
-                        document.getElementById('frameSlider').value = currentFrame;
-                        loadVideoFrame(currentFrame);
-                        render();
-                        updateKeyframeTracks();
-                    }
+                    seekManualFrame(currentFrame - 1);
+                } else if (e.key === 'Escape' && pendingMaskColor!==null) {
+                    cancelMaskPlacement();
+                    setActiveTool('select');
+                    statusMotion('Mask placement cancelled.');
                 } else if (e.key === 'Escape' && isDrawingBezier) {
                     bezierPoints = [];
                     isDrawingBezier = false;
                     render();
+                } else if (e.key === 'Escape') {
+                    setActiveTool('select');
                 } else if (e.key === 'Enter' && isDrawingBezier) {
                     finishBezier();
                 } else if ((e.key === 'Delete' || e.key === 'Backspace')) {
@@ -833,47 +852,36 @@
                 }
             });
             
-            document.getElementById('rotation').addEventListener('input', (e) => {
-                document.getElementById('rotationValue').textContent = e.target.value;
-            });
-            
-            document.getElementById('stencilMode').addEventListener('change', (e) => {
-                if (selectedShape) {
-                    selectedShape.stencilMode = e.target.value;
-                    updateShapeList();
-                    render();
-                    hasUnsavedChanges = true;
-                }
-            });
-            
-            document.getElementById('frameSlider').addEventListener('input', async (e) => {
-                currentFrame = parseInt(e.target.value);
-                document.getElementById('currentFrame').textContent = currentFrame;
-                await loadVideoFrame(currentFrame);
-                render();
-                updateKeyframeTracks();
-            });
+            document.getElementById('frameSlider').addEventListener('input', e => seekManualFrame(Number(e.target.value)));
             
             centerView();
+            if (typeof ResizeObserver !== 'undefined') {
+                new ResizeObserver(() => { if (fitMode) centerView(); }).observe(wrapper);
+            }
             document.getElementById('loading').style.display = 'none';
             render();
         };
         
         async function loadVideoInfo() {
             try {
-                const response = await fetch('/animated_mask_editor/video_info' + nodeQuery);
+                const response = await fetch('/h3_mask_puppeteer/video_info' + nodeQuery);
                 const info = await response.json();
                 
                 if (info.has_video) {
+                    preparedFps = info.fps; hasPreparedVideo = true;
                     totalFrames = info.total_frames;
                     videoWidth = info.width;
                     videoHeight = info.height;
+                    const size = Math.max(10, Math.min(200, Math.round(Math.min(videoWidth, videoHeight)/8)));
+                    document.getElementById('size').value = size;
+                    document.getElementById('sizeValue').textContent = size;
                     
+                    document.getElementById('currentFrame').textContent = currentFrame + 1;
                     document.getElementById('totalFrames').textContent = totalFrames;
                     document.getElementById('frameSlider').max = totalFrames - 1;
                     
                     document.getElementById('videoInfo').innerHTML = `
-                        ✓ ${totalFrames} frames<br>
+                        ✓ ${totalFrames} frames at ${preparedFps} fps · ${(totalFrames/preparedFps).toFixed(2)} s<br>
                         📐 ${videoWidth} x ${videoHeight}
                     `;
                     document.getElementById('videoInfo').style.background = '#2d5f2d';
@@ -893,6 +901,9 @@
         
         function setCanvasSize() {
             if (videoWidth > 0 && videoHeight > 0) {
+                const container = document.getElementById('canvasContainer');
+                container.style.width = videoWidth + 'px';
+                container.style.height = videoHeight + 'px';
                 videoCanvas.width = videoWidth;
                 videoCanvas.height = videoHeight;
                 maskCanvas.width = videoWidth;
@@ -901,33 +912,45 @@
             }
         }
         
-        async function loadVideoFrame(frame) {
-            if (videoFrameCache[frame]) {
-                const img = videoFrameCache[frame];
-                videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
-                videoCtx.drawImage(img, 0, 0, videoWidth, videoHeight);
-                return;
-            }
-            
-            try {
-                const response = await fetch(`/animated_mask_editor/video_frame?frame=${frame}${nodeParam}`);
-                const data = await response.json();
-                
-                if (data.image) {
+        function preloadFrame(frame) {
+            if (videoFrameCache.has(frame)) return Promise.resolve(videoFrameCache.get(frame));
+            if (pendingFrames.has(frame)) return pendingFrames.get(frame);
+            const task = (async () => {
+                try {
+                    const res = await fetch(`/h3_mask_puppeteer/video_frame?frame=${frame}${nodeParam}`);
+                    const data = await res.json();
+                    if (!data.image) return null;
                     const img = new Image();
-                    img.onload = () => {
-                        videoFrameCache[frame] = img;
-                        videoCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
-                        videoCtx.drawImage(img, 0, 0, videoWidth, videoHeight);
-                    };
                     img.src = data.image;
+                    await img.decode();
+                    videoFrameCache.set(frame, img);
+                    if (videoFrameCache.size > 12) videoFrameCache.delete(videoFrameCache.keys().next().value);
+                    return img;
+                } catch (error) {
+                    console.error("Could not load preview frame", error);
+                    return null;
+                } finally {
+                    pendingFrames.delete(frame);
                 }
-            } catch (error) {
-                console.error('Failed to load frame:', error);
-            }
+            })();
+            pendingFrames.set(frame, task);
+            return task;
         }
-        
+
+        async function loadVideoFrame(frame, beforePaint=()=>true) {
+            const token=++frameRequest;
+            try {
+                const img = await preloadFrame(frame);
+                if (!img || token!==frameRequest || !beforePaint()) return false;
+                videoCtx.clearRect(0,0,videoCanvas.width,videoCanvas.height);
+                videoCtx.drawImage(img,0,0,videoWidth,videoHeight);
+                visibleFrame=frame;
+                return true;
+            } catch(error) { console.error(error); return false; }
+        }
+
         function centerView() {
+            fitMode = true;
             const wrapper = document.getElementById('canvasWrapper');
             if (!wrapper || videoWidth === 0 || videoHeight === 0) return;
             
@@ -935,6 +958,7 @@
             const wrapperHeight = wrapper.clientHeight;
             
             // Calculate scale to fit entire image (remove 1.0 limit)
+            if (!wrapperWidth || !wrapperHeight) return;
             const scaleX = wrapperWidth / videoWidth;
             const scaleY = wrapperHeight / videoHeight;
             scale = Math.min(scaleX, scaleY) * 0.95; // 0.95 for some padding
@@ -952,25 +976,10 @@
             document.getElementById('zoomDisplay').textContent = Math.round(scale * 100) + '%';
         }
         
-        function onWheel(e) {
-            e.preventDefault();
-            const wrapper = document.getElementById('canvasWrapper');
-            const rect = wrapper.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-            const canvasX = (mouseX - panX) / scale;
-            const canvasY = (mouseY - panY) / scale;
-            const delta = e.deltaY > 0 ? 0.9 : 1.1;
-            const newScale = Math.max(0.1, Math.min(10, scale * delta));
-            panX = mouseX - canvasX * newScale;
-            panY = mouseY - canvasY * newScale;
-            scale = newScale;
-            updateTransform();
-        }
-        
         function onWrapperMouseDown(e) {
             if (e.button === 1 || (e.button === 0 && e.shiftKey)) {
                 e.preventDefault();
+                fitMode = false;
                 isPanning = true;
                 panStartX = e.clientX - panX;
                 panStartY = e.clientY - panY;
@@ -994,6 +1003,7 @@
         }
         
         function zoomIn() {
+            fitMode = false;
             const wrapper = document.getElementById('canvasWrapper');
             const rect = wrapper.getBoundingClientRect();
             const centerX = rect.width / 2;
@@ -1008,6 +1018,7 @@
         }
         
         function zoomOut() {
+            fitMode = false;
             const wrapper = document.getElementById('canvasWrapper');
             const rect = wrapper.getBoundingClientRect();
             const centerX = rect.width / 2;
@@ -1107,19 +1118,19 @@
             } else {
                 const size = parseInt(document.getElementById('size').value);
                 const opacity = parseInt(document.getElementById('opacity').value) / 100;
-                const rotation = parseFloat(document.getElementById('rotation').value);
-                const stencilMode = document.getElementById('stencilMode').value;
                 
+                const placing=pendingMaskColor!==null;
                 const shape = {
                     id: Date.now(),
                     type: currentTool,
+                    color: pendingMaskColor ?? nextMaskColor(),
                     x, y,
                     radius: size,
                     width: size * 2,
                     height: size * 2,
                     opacity,
-                    rotation,
-                    stencilMode,
+                    rotation: 0,
+                    stencilMode: 'add',
                     keyframes: []
                 };
                 
@@ -1127,6 +1138,10 @@
                 shapes.push(shape);
                 selectedShape = shape;
                 selectedShapes = [shape];
+                if(placing) {
+                    cancelMaskPlacement();
+                    statusMotion('Mask added. Use Play or Start Manual to move it.');
+                }
                 saveState();
                 updateShapeList();
                 hasUnsavedChanges = true;
@@ -1357,17 +1372,16 @@
             }
             
             const opacity = parseInt(document.getElementById('opacity').value) / 100;
-            const rotation = parseFloat(document.getElementById('rotation').value);
-            const stencilMode = document.getElementById('stencilMode').value;
             const shape = {
                 id: Date.now(),
                 type: 'bezier',
+                color: nextMaskColor(),
                 points: bezierPoints.map(p => ({ x: p.x, y: p.y })),
                 x: bezierPoints[0].x,
                 y: bezierPoints[0].y,
                 opacity,
-                rotation,
-                stencilMode,
+                rotation: 0,
+                stencilMode: 'add',
                 keyframes: []
             };
             
@@ -1395,12 +1409,19 @@
         function render() {
             maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
             
-            shapes.forEach(shape => {
+            shapes.forEach((shape, index) => {
                 const interpolated = interpolateShape(shape, currentFrame);
+                const [dx,dy,ls,angle]=motionValue(shape.id);
+                const [cx,cy]=motionCenter(interpolated);
+                maskCtx.save();
+                maskCtx.translate(cx+dx*videoWidth,cy+dy*videoHeight);
+                maskCtx.rotate(angle*Math.PI/180);
+                maskCtx.scale(Math.exp(ls),Math.exp(ls));
+                maskCtx.translate(-cx,-cy);
                 const stencilMode = shape.stencilMode || 'add';
                 
                 maskCtx.globalAlpha = interpolated.opacity;
-                maskCtx.fillStyle = '#ffffff';
+                maskCtx.fillStyle = primaryColor(shape,index);
                 
                 if (stencilMode === 'subtract') {
                     maskCtx.globalCompositeOperation = 'destination-out';
@@ -1456,14 +1477,17 @@
                     maskCtx.fill();
                     maskCtx.restore();
                 }
+                maskCtx.restore();
             });
             
             maskCtx.globalCompositeOperation = 'source-over';
+            maskCtx.globalAlpha = 1;
             
             // Draw outlines for all shapes if outlines are enabled
-            if (showOutlines) {
+            if (!motionSession?.previewOnly) {
                 shapes.forEach(shape => {
                     const interpolated = interpolateShape(shape, currentFrame);
+                    if(motionSession?.id===shape.id || tracks[shape.id]?.length) return;
                     const isSelected = selectedShapes.includes(shape);
                     
                     maskCtx.globalAlpha = 1;
@@ -1536,7 +1560,7 @@
                 });
             }
             
-            if (isBoxSelecting && boxSelectStart && event) {
+            if (!motionSession?.previewOnly && isBoxSelecting && boxSelectStart && event) {
                 const rect = maskCanvas.getBoundingClientRect();
                 const currentX = (event.clientX - rect.left) / scale;
                 const currentY = (event.clientY - rect.top) / scale;
@@ -1550,7 +1574,7 @@
                 maskCtx.setLineDash([]);
             }
             
-            if (isDrawingBezier && bezierPoints.length > 0) {
+            if (!motionSession?.previewOnly && isDrawingBezier && bezierPoints.length > 0) {
                 maskCtx.globalAlpha = 1;
                 maskCtx.strokeStyle = '#ffaa00';
                 maskCtx.lineWidth = 2;
@@ -1675,48 +1699,6 @@
             Object.assign(kf.props, updates);
         }
         
-        function addOpacityKeyframe() {
-            if (!selectedShape) {
-                alert('Please select a shape first');
-                return;
-            }
-            
-            const opacity = parseInt(document.getElementById('opacity').value) / 100;
-            updateShapeKeyframe(selectedShape, currentFrame, { opacity });
-            updateKeyframeTracks();
-            hasUnsavedChanges = true;
-            
-            const btn = event.target;
-            const originalText = btn.textContent;
-            btn.textContent = '✓ Keyframe Added!';
-            btn.style.background = '#44ff44';
-            setTimeout(() => {
-                btn.textContent = originalText;
-                btn.style.background = '';
-            }, 1000);
-        }
-        
-        function addRotationKeyframe() {
-            if (!selectedShape) {
-                alert('Please select a shape first');
-                return;
-            }
-            
-            const rotation = parseFloat(document.getElementById('rotation').value);
-            updateShapeKeyframe(selectedShape, currentFrame, { rotation });
-            updateKeyframeTracks();
-            hasUnsavedChanges = true;
-            
-            const btn = event.target;
-            const originalText = btn.textContent;
-            btn.textContent = '✓ Keyframe Added!';
-            btn.style.background = '#44ff44';
-            setTimeout(() => {
-                btn.textContent = originalText;
-                btn.style.background = '';
-            }, 1000);
-        }
-        
         function deleteBezierPoint(shape, pointIndex) {
             const interpolated = interpolateShape(shape, currentFrame);
             
@@ -1791,6 +1773,10 @@
         }
         
         function selectShape(id) {
+            if(!motionSession) {
+                cancelMaskPlacement();
+                setActiveTool('select');
+            }
             selectedShape = shapes.find(s => s.id === id);
             selectedShapes = selectedShape ? [selectedShape] : [];
             
@@ -1802,9 +1788,6 @@
                 }
                 document.getElementById('opacity').value = Math.round(interpolated.opacity * 100);
                 document.getElementById('opacityValue').textContent = Math.round(interpolated.opacity * 100);
-                document.getElementById('rotation').value = Math.round(interpolated.rotation || 0);
-                document.getElementById('rotationValue').textContent = Math.round(interpolated.rotation || 0);
-                document.getElementById('stencilMode').value = selectedShape.stencilMode || 'add';
             }
             
             updateShapeList();
@@ -1813,20 +1796,20 @@
         
         function updateShapeList() {
             const list = document.getElementById('shapeList');
+            shapes.forEach((shape,index)=>{shape.color=primaryColor(shape,index);});
+            document.getElementById('maskColor').value=pendingMaskColor ?? (selectedShape?.color || maskColor);
             list.innerHTML = shapes.map((s, index) => {
                 const shapeName = s.name || s.type;
-                const stencilIcon = s.stencilMode === 'subtract' ? '−' : 
-                                   s.stencilMode === 'intersect' ? '∩' :
-                                   s.stencilMode === 'difference' ? '⊕' : '+';
                 return `
                 <div class="shape-item ${s === selectedShape ? 'selected' : ''}" onclick="selectShape(${s.id})">
+                    <span class="shape-dot" title="Mask color" style="background:${s.color}"></span>
                     <div style="flex: 1; min-width: 0;">
                         <input type="text" 
                                class="shape-name-input"
                                value="${shapeName}" 
                                onclick="event.stopPropagation()"
                                onchange="renameShape(${s.id}, this.value)">
-                        <div style="font-size: 10px; color: #888; margin-top: 2px;">${s.keyframes.length} KF | ${stencilIcon} ${s.stencilMode || 'add'}</div>
+                        <div style="font-size: 10px; color: #888; margin-top: 2px;">${s.keyframes.length} keyframes</div>
                     </div>
                     <div style="display: flex; gap: 4px; align-items: center;">
                         <button class="layer-btn" onclick="moveShapeUp(event, ${index})" ${index === 0 ? 'disabled' : ''}>↑</button>
@@ -1971,12 +1954,7 @@
             const rect = element.getBoundingClientRect();
             const x = e.clientX - rect.left;
             const percent = x / rect.width;
-            currentFrame = Math.round(percent * (totalFrames - 1));
-            document.getElementById('currentFrame').textContent = currentFrame;
-            document.getElementById('frameSlider').value = currentFrame;
-            loadVideoFrame(currentFrame);
-            render();
-            updateKeyframeTracks();
+            seekManualFrame(Math.round(percent * (totalFrames - 1)));
         }
         
         function deleteKeyframe(e, shapeId, frame) {
@@ -1990,35 +1968,30 @@
             }
         }
         
-        function togglePlayback() {
-            isPlaying = !isPlaying;
-            document.querySelector('.play-btn').textContent = isPlaying ? '⏸ Pause' : '▶ Play';
-            
-            if (isPlaying) {
-                playFrame();
+        function togglePlayback(previewOnly=false) {
+            if (!motionSession) {
+                startMotion(true,previewOnly);
+            } else if (!motionSession.auto || motionSession.previewOnly!==previewOnly) {
+                stopMotion();
+                startMotion(true,previewOnly);
+            } else if (motionSession.auto && motionSession.phase === 'run') {
+                toggleMotionPause();
+            } else {
+                stopMotion();
             }
         }
         
-        async function playFrame() {
-            if (!isPlaying) return;
-            
-            currentFrame = (currentFrame + 1) % totalFrames;
-            document.getElementById('currentFrame').textContent = currentFrame;
-            document.getElementById('frameSlider').value = currentFrame;
-            await loadVideoFrame(currentFrame);
-            render();
-            updateKeyframeTracks();
-            
-            setTimeout(playFrame, 1000 / 30);
-        }
-        
         async function saveToComfyUI() {
+            if(motionSession) stopMotion();
             const data = {
-                shapes: shapes.map(s => {
+                motion: tracks, motionRaw: originals, motionMode, maskColor,
+                shapes: shapes.map((s,index) => {
                     const baseShape = {
                         id: s.id,
                         type: s.type,
                         name: s.name,
+                        color: primaryColor(s,index),
+                        rotation: s.rotation || 0,
                         opacity: s.opacity,
                         stencilMode: s.stencilMode
                     };
@@ -2085,7 +2058,7 @@
             
             try {
                 const payload = JSON.stringify(data);
-                const response = await fetch('/animated_mask_editor/save' + nodeQuery, {
+                const response = await fetch('/h3_mask_puppeteer/save' + nodeQuery, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: payload
@@ -2098,8 +2071,8 @@
                     // in the node's hidden widget and serialized into the workflow.
                     if (nodeId !== null) {
                         try {
-                            const channel = new BroadcastChannel("roto_mask_editor");
-                            channel.postMessage({ node: nodeId, data: payload });
+                            const channel = new BroadcastChannel("h3_mask_puppeteer");
+                            channel.postMessage({ node: nodeId, editor: editorToken, data: payload });
                             channel.close();
                         } catch (err) {
                             console.warn('Could not notify ComfyUI graph:', err);
@@ -2123,15 +2096,23 @@
         
         async function loadFromComfyUI() {
             try {
-                const response = await fetch('/animated_mask_editor/load' + nodeQuery);
+                const response = await fetch('/h3_mask_puppeteer/load' + nodeQuery);
                 const data = await response.json();
+                Object.assign(originals,data.motionRaw||data.motion||{});
+                maskColor=/^#[0-9a-f]{6}$/i.test(data.maskColor||'')?data.maskColor:'#ff0000';
+                document.getElementById('maskColor').value=maskColor;
+                motionMode=data.motionMode==='smooth'?'smooth':'raw';
+                mc('mode').value=motionMode;
+                rebuildMotionTracks();
                 
                 if (data.shapes && data.shapes.length > 0) {
-                    shapes = data.shapes.map(s => {
+                    shapes = data.shapes.map((s,index) => {
                         const shape = {
                             id: s.id,
                             type: s.type,
                             name: s.name,
+                            color: primaryColor(s,index),
+                            rotation: s.rotation || 0,
                             opacity: s.opacity,
                             stencilMode: s.stencilMode || 'add',
                             keyframes: []
@@ -2202,6 +2183,7 @@
                         });
                     }
                     
+                    setActiveTool('select');
                     updateShapeList();
                     updateKeyframeTracks();
                     render();
@@ -2224,14 +2206,6 @@
                     status.className = 'status';
                 }, 3000);
             }
-        }
-        
-        function toggleOutlines() {
-            showOutlines = !showOutlines;
-            const btn = document.getElementById('toggleOutlinesBtn');
-            btn.textContent = showOutlines ? '👁️ Hide Outlines' : '👁️ Show Outlines';
-            btn.classList.toggle('active', showOutlines);
-            render();
         }
         
         // Nuke Import Functions
@@ -2463,6 +2437,353 @@
         });
         
         console.log("=== MASK EDITOR V2.0 READY ===");
+
+        const tracks = {}, originals = {};
+        let motionMode = 'raw';
+        let motionSession = null, preparedFps = 24, hasPreparedVideo = false;
+        const zeroMotion = [0,0,0,0];
+        const mix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
+        function sampleTrack(points, frame) {
+            if (!points?.length || frame < points[0][0]) return zeroMotion.slice();
+            let l=0,r=points.length;
+            while(l+1<r) { const i=(l+r)>>1; if(points[i][0]<=frame) l=i; else r=i; }
+            const a=points[l], b=points[r];
+            return b ? mix(a.slice(1),b.slice(1),(frame-a[0])/(b[0]-a[0])) : a.slice(1);
+        }
+        function smoothTrack(points, radius) {
+            return points.map((row,i)=>{
+                const sum=[0,0,0,0]; let n=0;
+                for(let j=Math.max(0,i-radius);j<=Math.min(points.length-1,i+radius);j++) {
+                    if(Math.abs(points[j][0]-row[0])>radius) continue;
+                    n++;
+                    sum.forEach((v,k)=>sum[k]=v+points[j][k+1]);
+                }
+                return [row[0],...sum.map(v=>v/n)];
+            });
+        }
+        function motionValue(id) {
+            return motionSession?.id===id ? motionSession.value : sampleTrack(tracks[id],currentFrame);
+        }
+        function rebuildMotionTracks() {
+            for(const key of Object.keys(tracks)) delete tracks[key];
+            for(const [key,points] of Object.entries(originals)) {
+                tracks[key]=motionMode==='smooth' ? smoothTrack(points,3) : points;
+            }
+        }
+        function motionCenter(s) {
+            if(s.type==='bezier' && s.points.length) return [
+                s.points.reduce((a,p)=>a+p.x,0)/s.points.length,
+                s.points.reduce((a,p)=>a+p.y,0)/s.points.length];
+            return [s.x,s.y];
+        }
+        const mc = id => document.getElementById('mp-'+id);
+        const statusMotion = msg => { mc('status').textContent=msg; };
+        const sleepMotion = ms => new Promise(resolve=>setTimeout(resolve,ms));
+        function setMotionCue(value='') {
+            mc('cue').textContent=value;
+            mc('cue').hidden=!value;
+        }
+        function setMotionButtons() {
+            const s=motionSession;
+            const activeLabel=!s || !s.auto ? '' :
+                s.phase!=='run' ? '■ Stop' :
+                s.paused ? '▶ Resume' : '⏸ Pause';
+            mc('play').textContent=s?.auto && !s.previewOnly ? activeLabel : '▶ Play';
+            mc('preview').textContent=s?.auto && s.previewOnly ? activeLabel : 'Preview';
+            mc('manual').textContent=s && !s.auto ? 'Finish Manual' : 'Start Manual';
+            mc('manual').setAttribute('aria-pressed',String(!!s && !s.auto));
+            mc('manual').disabled=!!s?.auto;
+            mc('mode').disabled=!!s;
+            const addMaskButton=document.getElementById('addMaskButton');
+            if(addMaskButton) addMaskButton.disabled=!!s;
+            document.getElementById('frameSlider').disabled=!!s?.auto;
+            mc('prev').disabled=mc('next').disabled=!!s?.auto;
+            maskCanvas.style.cursor=s?.offset ? 'grabbing' : s && !s.previewOnly ? 'grab' : '';
+        }
+        function commitMotion(s) {
+            if(s.id!==null) s.samples.set(currentFrame,[currentFrame,...s.value]);
+        }
+        function stopMotion(save=true, message='Stopped') {
+            const s=motionSession; if(!s) return;
+            if(save && s.phase==='run') commitMotion(s);
+            if(save && s.samples.size) {
+                const merged=new Map((originals[s.id]||tracks[s.id]||[]).map(row=>[row[0],row]));
+                for(const [k,v] of s.samples) merged.set(k,v);
+                originals[s.id]=[...merged.values()].sort((a,b)=>a[0]-b[0]);
+                rebuildMotionTracks();
+                hasUnsavedChanges=true;
+            }
+            motionSession=null;
+            setMotionCue();
+            setMotionButtons();
+            statusMotion(save ? message : 'Cancelled');
+            render();
+        }
+        function displayCurrentFrame(frame) {
+            currentFrame=frame;
+            document.getElementById('currentFrame').textContent=frame+1;
+            document.getElementById('frameSlider').value=frame;
+        }
+        async function seekManualFrame(requested) {
+            if(!hasPreparedVideo || !Number.isFinite(requested)) return false;
+            const target=Math.max(0,Math.min(totalFrames-1,Math.trunc(requested)));
+            if(motionSession) {
+                if(motionSession.auto || motionSession.busy || target===currentFrame) {
+                    displayCurrentFrame(currentFrame);
+                    return false;
+                }
+                return advanceMotion(motionSession,target);
+            }
+            const loaded=await loadVideoFrame(target,()=>{
+                if(motionSession) return false;
+                displayCurrentFrame(target);
+                return true;
+            });
+            if(loaded){ render(); updateKeyframeTracks(); }
+            else displayCurrentFrame(currentFrame);
+            return loaded;
+        }
+        async function resetMaskMovement() {
+            if(motionSession) stopMotion(false);
+            cancelMaskPlacement();
+            for(const key of Object.keys(originals)) delete originals[key];
+            rebuildMotionTracks();
+            for(const shape of shapes) shape.keyframes=shape.keyframes.filter(key=>key.frame===0);
+            undoHistory=[];
+            undoIndex=-1;
+            saveState();
+            isDrawingBezier=false;
+            bezierPoints=[];
+            setActiveTool(shapes.length?'select':'rectangle');
+            hasUnsavedChanges=true;
+            displayCurrentFrame(0);
+            centerView();
+            render();
+            updateShapeList();
+            updateKeyframeTracks();
+            const loaded=hasPreparedVideo && await seekManualFrame(0);
+            if(!motionSession) statusMotion(loaded ? 'Reset · first frame' : 'Mask movement reset');
+        }
+        async function advanceMotion(s,target) {
+            if(s!==motionSession || s.busy || s.phase!=='run') return false;
+            if(target<0 || target>=totalFrames) {
+                if(target>=totalFrames && s.auto) stopMotion(true, 'Finished · playback complete');
+                return false;
+            }
+            if(!s.auto && s.offset) releaseManualMask(s);
+            s.busy=true;
+            const old=currentFrame;
+            try {
+                const done=await loadVideoFrame(target,()=>{
+                    if(s!==motionSession || currentFrame!==old || s.paused) return false;
+                    commitMotion(s);
+                    displayCurrentFrame(target);
+                    if(s.offset && s.pointer) moveCapturedMask(s,s.pointer);
+                    return true;
+                });
+                if(done) { render(); updateKeyframeTracks(); }
+                else if(s===motionSession && !s.paused) {
+                    stopMotion(true, 'Frame unavailable. Recording stopped.');
+                }
+                return done || (s===motionSession && s.paused);
+            } finally {s.busy=false;}
+        }
+        async function startMotion(auto, previewOnly=false) {
+            if(motionSession || !hasPreparedVideo) {
+                if(!motionSession) statusMotion('Run this node in ComfyUI first to prepare the video.');
+                return;
+            }
+            cancelMaskPlacement();
+            const s=motionSession={id:null,auto,previewOnly,phase:'loading',value:zeroMotion.slice(),
+                samples:new Map(),busy:false,offset:null,pointer:null,paused:false};
+            setMotionButtons();
+            const start=auto ? 0 : currentFrame;
+            if(visibleFrame!==start || currentFrame!==start) {
+                const loaded=await loadVideoFrame(start,()=>{
+                    if(s!==motionSession) return false;
+                    displayCurrentFrame(start);
+                    return true;
+                });
+                if(s!==motionSession) return;
+                if(!loaded) { stopMotion(false); statusMotion('Frame unavailable. Run the node again.'); return; }
+                render(); updateKeyframeTracks();
+            }
+            s.phase='count';
+            if(auto && start+1<totalFrames) preloadFrame(start+1);
+            for(let t=auto && !previewOnly ? Number(mc('count').value) : 0;t>0;t--) {
+                setMotionCue(String(t));
+                statusMotion(`Starts in ${t} · click a mask to grab it`);
+                await sleepMotion(1000);
+                if(s!==motionSession) return;
+            }
+            setMotionCue();
+            s.phase='run';
+            setMotionButtons();
+            statusMotion(previewOnly ? 'Previewing result' : auto ? (s.offset ? 'Playing · mask captured' : 'Playing · click a mask to grab it') :
+                'Manual is on · hold and drag a mask, then release');
+            render();
+            if(!auto) return;
+            while(s===motionSession) {
+                while(s.paused && s===motionSession) await sleepMotion(50);
+                if(s!==motionSession) break;
+                if(currentFrame+1<totalFrames) preloadFrame(currentFrame+1);
+                await sleepMotion(1000/(preparedFps*Number(mc('speed').value)));
+                if(s!==motionSession) break;
+                if(!s.paused && !await advanceMotion(s,currentFrame+1)) break;
+            }
+        }
+        function hitMotionShape(shape, pointer) {
+            const base=interpolateShape(shape,currentFrame);
+            const [dx,dy,ls,angle]=motionValue(shape.id);
+            const [cx,cy]=motionCenter(base);
+            const x=pointer[0]*videoWidth-cx-dx*videoWidth;
+            const y=pointer[1]*videoHeight-cy-dy*videoHeight;
+            const theta=-(angle+(base.rotation||0))*Math.PI/180;
+            const scale=Math.exp(-ls), cos=Math.cos(theta), sin=Math.sin(theta);
+            return isPointInShape(base,cx+(x*cos-y*sin)*scale,cy+(x*sin+y*cos)*scale);
+        }
+        function centerNormalized(shape) {
+            const [x,y]=motionCenter(interpolateShape(shape,currentFrame));
+            return [x/videoWidth,y/videoHeight];
+        }
+        function moveCapturedMask(s,pointer) {
+            const shape=shapes.find(shape=>shape.id===s.id);
+            if(!shape || !s.offset) return;
+            s.pointer=pointer;
+            const center=centerNormalized(shape);
+            pointer.forEach((v,i)=>s.value[i]=v-s.offset[i]-center[i]);
+        }
+        function releaseManualMask(s) {
+            if(!s || s.auto || !s.offset) return;
+            commitMotion(s);
+            s.offset=s.pointer=null;
+            setMotionButtons();
+            statusMotion('Position recorded · choose another frame or finish Manual');
+        }
+        function clickMotionMask(s,pointer) {
+            if(s.phase==='loading' || s.previewOnly) return;
+            if(s.offset) {
+                s.offset=s.pointer=null;
+                setMotionButtons();
+                statusMotion('Mask released · click it again to grab it');
+                return;
+            }
+            const shape=s.id===null ? [...shapes].reverse().find(item=>hitMotionShape(item,pointer)) :
+                shapes.find(item=>item.id===s.id && hitMotionShape(item,pointer));
+            if(!shape) {
+                statusMotion(s.auto ? 'Click inside a visible mask to grab it' : 'Start dragging inside a visible mask');
+                return;
+            }
+            if(s.id===null) {
+                s.id=shape.id;
+                s.value=sampleTrack(tracks[s.id],currentFrame);
+                selectShape(s.id);
+            }
+            const center=centerNormalized(shape);
+            s.pointer=pointer;
+            s.offset=pointer.map((x,i)=>x-center[i]-s.value[i]);
+            setMotionButtons();
+            statusMotion(s.auto ? 'Mask captured · move the mouse or use the wheel' : 'Dragging · release to place the mask');
+        }
+        function adjustMaskWithWheel(e, pointer) {
+            const d=-Math.sign(e.deltaY), s=motionSession;
+            if(!d || e.ctrlKey || e.metaKey || s?.previewOnly || s?.phase==='loading') return;
+            const target=selectedShape || [...shapes].reverse().find(item=>hitMotionShape(item,pointer));
+            if(s) {
+                if(s.auto && !s.offset) return;
+                if(s.id===null) {
+                    if(!target) return;
+                    s.id=target.id;
+                    s.value=sampleTrack(tracks[s.id],currentFrame);
+                    selectShape(s.id);
+                }
+                s.value[2]=Math.max(-5,Math.min(5,s.value[2]+d*.075));
+                if(!s.auto && !s.offset) commitMotion(s);
+            } else {
+                if(!target) return;
+                const base=interpolateShape(target,currentFrame), factor=Math.exp(d*.075);
+                const limit=x=>Math.max(1,Math.min(x,4*Math.max(videoWidth,videoHeight)));
+                let update;
+                if(target.type==='circle') update={radius:limit(base.radius*factor)};
+                else if(target.type==='rectangle') update={width:limit(base.width*factor),height:limit(base.height*factor)};
+                else if(base.points?.length) {
+                    const [x,y]=motionCenter(base);
+                    update={points:base.points.map(p=>({x:x+(p.x-x)*factor,y:y+(p.y-y)*factor}))};
+                } else return;
+                updateShapeKeyframe(target,currentFrame,update);
+                hasUnsavedChanges=true;
+                selectShape(target.id);
+                updateKeyframeTracks();
+            }
+            render();
+        }
+        function setupMotion() {
+            setMotionButtons();
+            mc('manual').onclick=()=>motionSession ? stopMotion() : startMotion(false);
+            mc('prev').onclick=()=>seekManualFrame(currentFrame-1);
+            mc('next').onclick=()=>seekManualFrame(currentFrame+1);
+            mc('reset').onclick=resetMaskMovement;
+            document.getElementById('maskColor').addEventListener('input',e=>{
+                if(pendingMaskColor!==null) {
+                    pendingMaskColor=e.target.value;
+                    return;
+                }
+                if(selectedShape) selectedShape.color=e.target.value;
+                else maskColor=e.target.value;
+                hasUnsavedChanges=true;
+                updateShapeList();
+                render();
+            });
+            mc('mode').onchange=()=>{
+                motionMode=mc('mode').value;
+                rebuildMotionTracks();
+                hasUnsavedChanges=true;
+                render();
+            };
+            const pointer=e=>{const r=maskCanvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];};
+            maskCanvas.addEventListener('mousedown',e=>{
+                const s=motionSession; if(!s || e.button!==0 || e.shiftKey) return;
+                e.preventDefault();e.stopImmediatePropagation();
+                clickMotionMask(s,pointer(e));
+            },true);
+            maskCanvas.addEventListener('mousemove',e=>{
+                const s=motionSession;if(!s || isPanning) return;
+                e.stopImmediatePropagation();
+                if(s.offset){moveCapturedMask(s,pointer(e));render();}
+            },true);
+            window.addEventListener('mouseup',e=>{if(e.button===0) releaseManualMask(motionSession);},true);
+            maskCanvas.addEventListener('mouseleave',()=>releaseManualMask(motionSession));
+            window.addEventListener('blur',()=>releaseManualMask(motionSession));
+            document.getElementById('canvasWrapper').addEventListener('wheel',e=>{
+                e.preventDefault();e.stopImmediatePropagation();
+                adjustMaskWithWheel(e,pointer(e));
+            },{capture:true,passive:false});
+            document.addEventListener('keydown',e=>{
+                const s=motionSession;
+                if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+                if(!s) {
+                    if(e.key===' ' && e.target.tagName!=='BUTTON') {
+                        e.preventDefault(); e.stopImmediatePropagation(); startMotion(true);
+                    }
+                    return;
+                }
+                if(!['Escape','ArrowLeft','ArrowRight',' '].includes(e.key)) {
+                    if(['Backspace','Delete'].includes(e.key)) e.stopImmediatePropagation();
+                    return;
+                }
+                e.preventDefault();e.stopImmediatePropagation();
+                if(e.key==='Escape') stopMotion();
+                else if(e.key===' ') toggleMotionPause();
+                else if(!s.auto) seekManualFrame(currentFrame+(e.key==='ArrowRight'?1:-1));
+            },true);
+        }
+        function toggleMotionPause(){
+            const s=motionSession;if(s?.auto && s.phase==='run'){
+                s.paused=!s.paused;
+                setMotionButtons();
+                statusMotion(s.paused?'Paused':'Playing');
+            }
+        }
     </script>
 </body>
 </html>

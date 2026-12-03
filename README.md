@@ -1,131 +1,44 @@
-# ComfyUI – Animated Mask Editor 🎨
+# ComfyUI-H3-MaskPuppeteer v0.2.2
 
-A ComfyUI custom node for drawing **animated, keyframed masks** directly on your video / image batch — with a full-screen, Roto-style editor that launches right from the node. Draw circles, rectangles and bézier shapes, move them across frames to keyframe them automatically, and export a frame-accurate mask sequence for inpainting, effects, compositing or video editing.
+A standalone MIT fork of [BISAM20/ComfyUI-AnimatedMaskEditor](https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor), based on the installed source at commit `c4827735837ad4c1f5eb542b54f8cb40d76906c6`. The original copyright and MIT license are preserved. The node ID, editor routes and backup directory are separate from the original's.
 
-Shapes are **persistent**: they serialize into your workflow (and a disk backup), so your roto survives restarts and travels with the `.json`.
+## Installation from GitHub
 
----
+Download the latest installable ZIP from [GitHub Releases](https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer/releases/latest). The fork is not yet published to Comfy Registry.
 
-## ✨ Features
+1. Copy the entire `ComfyUI-H3-MaskPuppeteer` folder next to, not over, `ComfyUI-AnimatedMaskEditor` in `ComfyUI/custom_nodes`. The fork must be one directory deep.
+2. Restart ComfyUI, reload its browser page and add **H3 Mask Puppeteer**. The fork needs no extra Python libraries beyond ComfyUI's own dependencies.
 
-- 🖌️ **Interactive editor** — Circle, Rectangle and Bézier (free-form) shapes on a zoomable, pannable canvas overlaid on your real video frames.
-- 🎞️ **Automatic keyframing** — move/resize/rotate a shape on a different frame and a keyframe is created; values interpolate smoothly in between.
-- 🟦🟧 **Readable timeline** — position/size/rotation keyframes are **blue**, opacity-only keyframes are **orange**.
-- 🌫️ **Feathering & invert** — soft edges and one-click mask inversion.
-- 💾 **Persistent masks** — stored in the workflow + a per-node disk backup, so nothing is lost on restart.
-- 🔌 **Three outputs** — the mask sequence plus two ready-to-view preview overlays.
+If you run more than one ComfyUI instance, restart the one you actually use. A browser refresh alone does not reload the Python node. An older server may reject a newer workflow's `reference_video` connection with `tuple index out of range`.
 
----
+## Prepare and animate
 
-## 🧩 The Node
+- To work without VHS, press **choose video to upload** or choose an existing `video_file` from ComfyUI's input folder. The original clip is previewed inside the node before Queue. For a codec the browser cannot play, the node shows the first frame if decodable. This requires a ComfyUI version with native video support. The workflow saves the filename, not the video itself.
+- Alternatively, connect VHS **IMAGE** to the optional `video` input, VHS **VHS_VIDEOINFO** to `video_info` for frame rate, and VHS **AUDIO** to `audio` if needed. A connected IMAGE takes priority over the file. A bare IMAGE without metadata is treated as 24 FPS.
+- Set **Trim start (s)** and **Trim end (s)** as whole seconds from the start of the source. The end is exclusive, and **-1** means the end of the clip. With **Size by → Width x Height**, enter dimensions (**-1** uses the source) and choose crop, pad or stretch. Older workflows with 0 in these three fields still work. Dimensions round up to multiples of 32. With **Megapixels**, only **Scale to MP** applies to sizing. The node preserves the clip's aspect ratio, rounds to the nearest H3 canvas and pads if necessary. The final pixel area is approximate after rounding. Both modes use 24 FPS and the next `17n+5` frame count, holding the last frame to fill the extra time.
+- Set preparation controls **before** drawing. Requeue and reopen the editor after changing them. Existing tracks are not retimed when preparation changes. On old saved workflows, frame trims with an explicit old source FPS are approximated as whole seconds. Otherwise re-enter the trim as seconds.
+- Run the workflow once, then open the editor. It starts in **Fit & Center**, with **Square** selected when there are no masks. After drawing, click an existing mask or pick it from **Shapes** to edit it. For frame-by-frame work, press **Start Manual**, choose a frame, drag the mask with the left button held and release to record the position. For automatic playback, set speed and countdown, then press **Play** below the canvas. Click the mask once, move without holding the button, and click again to release. **Preview** plays without recording. The wheel resizes the selected or grabbed mask. Use the canvas buttons to zoom the video.
+- In the left panel, **Raw** uses the recorded movement as-is and **Smooth** reduces small jumps without replacing the original take. **Reset** clears the mask's motion and later keyframes, keeps its shape and returns to the first frame.
+- Use **Add mask** for each new region. Pick a color, then click on the video to place the mask. The first proposed color is red; later masks are offered different colors. Select a shape to change **Mask color** without affecting the others. Shapes start at 100% opacity. Save in the editor and look for **Mask saved** on the graph node. Save the ComfyUI workflow to keep it. Queue again to render the saved masks.
+- If an outline of the old object leaks through, raise **Mask Grow (px)** above 0. It expands the white region by a circular radius in prepared-frame pixels, including after inversion, without blurring the boundary. It affects the output mask and overlays, not the raw upload preview. Earlier Feather values are not reused as growth.
 
-![Animated Mask Drawer node in ComfyUI](docs/screenshots/comfyui-node-v2.png)
+## Outputs and MiniMax H3
 
-*Drop in the node, connect a video/image batch to **video**, and hit **🎨 Launch Mask Editor**. It outputs the `mask_sequence` plus two preview overlays.*
+`mask_sequence` is a MASK batch. `source_video` is the prepared clean IMAGE batch. `overlay_preview` shows the chosen color over the masked region, and `masked_video` renders that region white. All are on the same timeline. The remaining outputs are `output_width`, `output_height`, `length` (in frames), `fps` and `audio`. The latter carries the source audio clipped to the selected interval, padded with silence under the final held frames, or no signal when the source has no audio.
 
----
+**Fun ControlNet** accepts one `MASK`. Connect `mask_sequence` for all drawn regions as one mask and `source_video` for clean footage. White (1) is the region to regenerate.
 
-## 🖥️ The Editor
+**MiniMax H3 Reference to Video** accepts reference frames, not MASK inputs. For several prompt-directed edits, connect `reference_video` to its first `ref_video` input. Each moving shape appears as a color in the same clip. Connect `output_width`, `output_height` and `length` to the corresponding controls, and supply the video VAE for reference latents. Example prompt: “In <Video 1>, replace the red square with a car and the blue square with a person. Keep the camera and unmarked regions unchanged.” This is reference conditioning, not a hard mask guarantee. The colored reference ignores ControlNet mask inversion and growth.
 
-![Animated Mask Editor interface](docs/screenshots/editor-interface.png)
+A safe starting geometry is 1344×768 or 768×1344, for example 124 frames at 24 FPS. See the [native source](https://github.com/Comfy-Org/ComfyUI/blob/master/comfy_extras/nodes_minimax_h3.py) and [Reference to Video documentation](https://docs.comfy.org/built-in-nodes/MiniMaxH3ReferenceToVideo). No example workflow is supplied until a model run verifies it.
 
-*The editor opens in its own window: tools on the left, your video frame with mask overlays in the center, and the keyframe timeline on the right. Scrub frames along the bottom; move a shape on a new frame and it keyframes automatically.*
+## Tests and memory
 
----
+Run `python -B test_puppeteer.py` with ComfyUI's Python and `node test_motion.cjs`. They cover low-resolution 500/1000-frame rendering and simplification, H3 snapping, VHS FPS, trim, resizing, route isolation and backup. They do not measure browser interactions or full-resolution VRAM/RAM use. The browser keeps up to 12 decoded JPEGs and the node resizes in chunks. Full output batches are materialized for ComfyUI. Three RGB float32 batches and a mask at 1344×768 cost about 4.8 GiB for 124 frames, before input and caches. Start with a short clip at low resolution for the first UI check.
 
-## 📦 Installation
+## Release steps
 
-Clone into your ComfyUI `custom_nodes` folder and restart ComfyUI:
-
-```bash
-cd ComfyUI/custom_nodes
-git clone https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor.git
-```
-
-**Dependencies:** `torch`, `numpy`, `Pillow` (already present in ComfyUI). `scipy` is optional — it's only used for feathering; without it, `feather` is a no-op.
-
-After restarting, the node appears under **Add Node → mask → animation → `Animated Mask Drawer 🎨`**.
-
----
-
-## 🚀 Quick Start
-
-1. **Add the node** `Animated Mask Drawer 🎨` and connect an `IMAGE` (a video / image batch) to its **video** input.
-2. **Queue the prompt once.** This hands the frames to the node so the editor can display them. *(The editor will say "⚠️ No video loaded" until you've queued at least once.)*
-3. **Click `🎨 Launch Mask Editor`** on the node. The editor opens in a new window. *(Allow pop-ups for ComfyUI if prompted.)*
-4. **Draw your masks** (see below), scrubbing frames and moving shapes to animate them.
-5. **Click `💾 Save & Return to ComfyUI`.** The shapes are saved back into the node.
-6. **Queue the prompt again** to generate the final mask sequence.
-
----
-
-## ✍️ Drawing & Animating
-
-| Tool | What it does |
-|------|--------------|
-| **Select / Move** | Select, drag, resize and rotate existing shapes. |
-| **Circle** | Click-drag to create a circular mask. |
-| **Rectangle** | Click-drag to create a rectangular mask. |
-| **Bézier Path** | Click to add points, **Enter** to close the shape, **Esc** to cancel. |
-
-**To animate:** with **Auto-Keyframe** on, go to a new frame and move/resize/rotate a shape — a keyframe is created automatically and the motion interpolates between keyframes. Adjust **Opacity** on different frames to create fades (these show as **orange** keyframes).
-
-### ⌨️ Shortcuts
-
-| Key | Action |
-|-----|--------|
-| **← / →** | Previous / next frame |
-| **Ctrl+Z** | Undo |
-| **Shift+Click** | Add to selection (multi-select) |
-| **Delete** | Delete selected shape / keyframe |
-| **Enter** | Finish bézier path |
-| **Esc** | Cancel current bézier |
-| Scroll wheel | Zoom · Middle-drag (or Shift+drag) | Pan · ⊙ | Fit & center |
-
----
-
-## 🔧 Node Reference
-
-### Inputs
-
-| Input | Type | Default | Description |
-|-------|------|---------|-------------|
-| **video** | `IMAGE` | — | Input video / image batch to mask. *(required)* |
-| **width** | `INT` | `512` | Output mask width. Leave at `512` to auto-detect from the video. |
-| **height** | `INT` | `512` | Output mask height. Leave at `512` to auto-detect from the video. |
-| **feather** | `INT` | `0` | Gaussian blur radius for soft edges (≈10–20 for smooth masks; needs `scipy`). |
-| **invert** | `BOOLEAN` | `False` | Swap masked / unmasked areas. |
-| **refresh** | `INT` | `0` | Increment to force mask regeneration. |
-| *mask_data* | `STRING` | — | Hidden — managed by the editor; stores your shapes/keyframes in the workflow. |
-
-### Outputs
-
-| Output | Type | Description |
-|--------|------|-------------|
-| **mask_sequence** | `MASK` | The animated mask batch — feed to inpainting, effects, compositing. |
-| **mask_preview** | `IMAGE` | Your video with a **red** mask overlay — connect to *Preview Image* to check masks. |
-| **masked_video** | `IMAGE` | Your video with the mask burned in **white** (100% opacity). |
-
----
-
-## 💾 Persistence
-
-Your shapes and keyframes are stored in two places, so they're never lost:
-
-- **In the workflow** — via a hidden `mask_data` widget, so they survive restarts and travel with the saved `.json`.
-- **On disk** — a per-node backup under `roto_data/` next to the node (git-ignored, regenerated by the editor).
-
----
-
-## 🩹 Troubleshooting
-
-- **"⚠️ No video loaded" in the editor** → queue the workflow once first so the frames reach the node.
-- **Editor window doesn't open** → allow pop-ups for the ComfyUI site.
-- **Masks didn't update** → bump the **refresh** input, or re-queue after saving in the editor.
-- **`feather` has no effect** → install `scipy` (`pip install scipy`).
-
----
-
-## 📄 License
-
-Released under the MIT License. See [`LICENSE`](LICENSE) if present, otherwise treat as MIT.
+1. Smoke-test original and fork in the same live ComfyUI. Test VHS queue, editor launch, countdown/capture, stepping, save/reopen, then run one real H3 inpaint. Save a verified workflow only after that succeeds.
+2. Sign in to GitHub and create a public repository named **ComfyUI-H3-MaskPuppeteer** under your account, preferably as a fork if you want GitHub's fork relationship. Add its actual URL as `Repository` under `[project.urls]`. Commit the source and retained MIT license, push, tag `v0.2.2` and create the release.
+3. Sign in to [Comfy Registry](https://registry.comfy.org/), create/select your own publisher, set its ID in `pyproject.toml`, and create a publishing key. Update the metadata before tagging the final release.
+4. With Comfy CLI installed, run `comfy node publish` from the tracked repository and enter the key at its hidden prompt. Do not commit the key or paste it into chat. Confirm the returned Registry page lists version 0.2.2, then verify install from ComfyUI Manager. See the [official publishing instructions](https://docs.comfy.org/registry/publishing).

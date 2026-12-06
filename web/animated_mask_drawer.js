@@ -17,7 +17,6 @@ function decorateH3(node) {
         output_width: "Output width",
         output_height: "Output height",
         scale_to_mp: "Scale to MP",
-        mask_grow: "Mask Grow (px)",
     };
     for (const widget of node.widgets ?? []) {
         if (labels[widget.name]) widget.label = labels[widget.name];
@@ -31,10 +30,10 @@ function decorateH3(node) {
     }
 }
 
-function migrateH3Config(info, hasSizingWidgets=false) {
+function migrateH3Config(info, hasSizingWidgets=false, hasGrowInvert=true) {
     let values = info?.widgets_values;
     if (!Array.isArray(values)) return info;
-    const version = info.properties?.h3LayoutVersion ?? 0;
+    let version = info.properties?.h3LayoutVersion ?? 0;
     let changed = false;
     if (version < 2 && ["H3", "Universal"].includes(values[0])) {
         const [, start, end, rate, , width, height, resize, , grow, invert, masks, file] = values;
@@ -53,7 +52,19 @@ function migrateH3Config(info, hasSizingWidgets=false) {
         values=[start,end,"Width x Height",width,height,1.0,...rest];
         changed=true;
     }
-    return changed ? {...info, properties:{...info.properties,h3LayoutVersion:hasSizingWidgets?3:2},
+    // v4: mask_grow and invert left the node (separate GrowMask / InvertMask now).
+    // Drop the two stored widgets at their old positions; nothing else shifts.
+    if (!hasGrowInvert && version < 4) {
+        const layoutV3 = hasSizingWidgets || ["Width x Height", "Megapixels"].includes(values[2]);
+        const expected = layoutV3 ? 11 : 9;
+        if (values.length === expected) {
+            values = values.toSpliced(layoutV3 ? 7 : 5, 2);
+            changed = true;
+            version = 4;
+        }
+    }
+    const layout = version < 4 ? (hasSizingWidgets ? 3 : 2) : 4;
+    return changed ? {...info, properties:{...info.properties,h3LayoutVersion:layout},
         widgets_values:values} : info;
 }
 
@@ -264,10 +275,11 @@ app.registerExtension({
                 return r;
             }
 
+            const hasGrowInvert = !!nodeData.input?.optional?.mask_grow;
             const configure = nodeType.prototype.configure;
             nodeType.prototype.configure = function (info, ...args) {
                 const hasSize=hasSizingWidgets || this.widgets?.some(w=>w.name==="size_mode");
-                return configure.call(this, migrateH3Config(info,hasSize), ...args);
+                return configure.call(this, migrateH3Config(info,hasSize,hasGrowInvert), ...args);
             };
             const onConfigure = nodeType.prototype.onConfigure;
             nodeType.prototype.onConfigure = function () {

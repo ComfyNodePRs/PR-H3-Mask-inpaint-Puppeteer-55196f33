@@ -537,9 +537,11 @@
             </div>
             
             <div class="control-group">
-                <label>Mask opacity: <span id="opacityValue">100</span>%</label>
+                <label>Mask opacity: <span id="opacityValue">100</span>%
+                    <span title="View only. Lets you see the picture under the shape while you paint. The mask itself always stays fully solid.">(view only)</span>
+                </label>
                 <input type="range" id="opacity" min="0" max="100" value="100"
-                    title="Changing opacity is saved on the current frame automatically.">
+                    title="Only how see-through the shape looks in this editor. The mask the node sends to ComfyUI is always fully solid, so opacity does not weaken the inpaint area. Saved on the current frame automatically.">
             </div>
             
             <h2 style="margin-top: 20px;">Shapes</h2>

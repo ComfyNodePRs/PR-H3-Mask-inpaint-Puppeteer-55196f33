@@ -13,8 +13,9 @@ import math
 import re
 from collections import OrderedDict
 from PIL import ImageChops
-from .pipeline import prepare_h3, motion_at, grow_mask
+from .pipeline import prepare_h3, motion_at
 from .video_file import NO_FILE, decode_video, fingerprint, first_frame_preview, input_path, video_files
+from .h3_split import make_clip
 
 MASK_PALETTE = ("#ff0000", "#0080ff", "#16d05b", "#ffd400", "#e733d8", "#00e1e1",
                 "#ff8300", "#8e5cff", "#ffffff", "#303030")
@@ -125,9 +126,6 @@ class H3MaskPuppeteer:
             "scale_to_mp": ("FLOAT", {"default": 1.0, "min": 0.1, "max": 16.0, "step": 0.1, "precision": 1,
                 "round": 0.1, "tooltip": "Megapixels only. Uses the source aspect ratio and the nearest H3 canvas (multiples of 32)."}),
             "resize": (["crop", "pad", "stretch"], {"tooltip": "Width x Height only. Megapixels pads to fit."}),
-            "mask_grow": ("INT", {"default": 0, "min": 0, "max": 100,
-                "tooltip": "Expand the white mask by this many pixels on the prepared video, with no blur."}),
-            "invert": ("BOOLEAN", {"default": False}),
             "mask_data": ("STRING", {"default": '{"shapes":[],"keyframes":{}}'}),
             "video": ("IMAGE",), "video_info": ("VHS_VIDEOINFO",),
             "video_file": (video_files(), {"default": NO_FILE, "tooltip":
@@ -145,15 +143,19 @@ class H3MaskPuppeteer:
         except (OSError, ValueError):
             return None
 
-    RETURN_TYPES = ("MASK", "IMAGE", "IMAGE", "IMAGE", "INT", "INT", "INT", "FLOAT", "AUDIO", "IMAGE")
-    RETURN_NAMES = ("mask_sequence", "source_video", "overlay_preview", "masked_video",
-                    "output_width", "output_height", "length", "fps", "audio", "reference_video")
+    RETURN_TYPES = ("MASK", "IMAGE", "IMAGE", "IMAGE", "INT", "INT", "INT", "FLOAT", "AUDIO",
+                    "IMAGE", "H3_CLIP")
+    RETURN_NAMES = ("mask_video", "source_video", "overlay_preview", "masked_video",
+                    "output_width", "output_height", "length", "fps", "audio", "reference_video",
+                    "split")
     OUTPUT_TOOLTIPS = (
         "Combined MASK batch. Apply MiniMax H3 Fun ControlNet takes one mask input.",
         "Clean video for Fun ControlNet source_video.", "Preview of the mask over the video.",
         "Video with white in the combined masked region.", "Aligned H3 width.", "Aligned H3 height.",
         "Aligned H3 length in frames.", "Prepared frame rate.", "Audio from the prepared clip.",
         "Video with color-coded moving marks. Connect to MiniMax H3 Reference to Video (ref_video), not a MASK input.",
+        "Whole prepared clip as one bundle. Chain it into H3 Part Splitter nodes to cut the "
+        "video into H3-valid parts; one wire carries video, mask, reference and audio.",
     )
     FUNCTION = "generate_masks"
     CATEGORY = "mask/animation"
@@ -161,7 +163,7 @@ class H3MaskPuppeteer:
 
     def generate_masks(self, video=None, trim_start_seconds=0, trim_end_seconds=-1,
                        output_width=-1, output_height=-1, resize="crop",
-                       mask_grow=0, invert=False, mask_data="", unique_id=None, video_info=None,
+                       mask_data="", unique_id=None, video_info=None,
                        video_file=NO_FILE, audio=None, size_mode="Width x Height", scale_to_mp=1.0):
         key = node_key_for(unique_id)
         settings = (trim_start_seconds, trim_end_seconds, output_width, output_height, resize)
@@ -205,9 +207,9 @@ class H3MaskPuppeteer:
                   for i,s in enumerate(data.get("shapes", []))}
         first_rgb = next(iter(colors.values()), default_rgb)
         preview_rgb = torch.tensor(first_rgb, dtype=video.dtype).div_(255)
-        # With unmodified masks the reference and preview are the very same tensor.
-        split_reference = bool(colors) and (invert or bool(mask_grow))
-        reference = (torch.empty_like(video) if split_reference else overlay) if colors else video
+        # The mask leaves this node untouched: grow and invert are separate nodes
+        # now, so the reference always equals the preview here.
+        reference = overlay if colors else video
         different_colors = len(set(colors.values())) > 1
         present = [0] + [255]*255
         tracks = {k: (v, [p[0] for p in v]) for k, v in data.get("motion", {}).items()}
@@ -227,30 +229,27 @@ class H3MaskPuppeteer:
             arr = np.asarray(image).astype(np.float32)/255
             rgb = (torch.from_numpy(np.array(color_image)).to(video.dtype).div_(255)
                    if color_image is not None else preview_rgb)
-            if split_reference:
-                # Color markings are the drawn regions, independent of ControlNet inversion/growth.
-                ref_weight = torch.from_numpy(arr)[...,None].to(video.dtype)
-                torch.lerp(video[i], rgb, ref_weight, out=reference[i])
-            if invert:
-                arr = 1-arr
-            if mask_grow:
-                arr = grow_mask(arr, int(mask_grow))
             mask[i] = torch.from_numpy(arr)
             weight = mask[i, ..., None].to(video.dtype)
             torch.lerp(video[i], rgb, weight, out=overlay[i])
             white[i].copy_(video[i]).mul_(1-mask[i, ..., None]).add_(mask[i, ..., None])
-        return mask, video, overlay, white, w, h, n, fps, audio, reference
+        clip = make_clip(video, mask, reference, audio, w, h, n, fps)
+        return mask, video, overlay, white, w, h, n, fps, audio, reference, clip
 
     @staticmethod
     def raster(img, s, w, h, dx, dy, scale, degrees):
         x, y = s.get("x", .5)*w, s.get("y", .5)*h
         draw = ImageDraw.Draw(img)
-        opacity = round(max(0, min(1, s.get("opacity", 1)))*255)
+        # 'opacity' is a painting aid that the editor applies to its own canvas, so
+        # the user can see the picture under a filled shape. It must NOT reach the
+        # mask here: a half-transparent mask tells the inpaint model that only half
+        # of the area may change, which is never what the user meant. The mask is
+        # solid wherever a shape covers it.
         kind = s["type"]
         if kind == "circle":
             r = resolve_size(s.get("radius"), w, 50)*scale
             x, y = x+dx, y+dy
-            draw.ellipse((x-r, y-r, x+r, y+r), fill=opacity)
+            draw.ellipse((x-r, y-r, x+r, y+r), fill=255)
             return
         if kind == "rectangle":
             a = resolve_size(s.get("width"), w, 100)/2
@@ -265,7 +264,7 @@ class H3MaskPuppeteer:
         t = math.radians(s.get("rotation", 0)+degrees)
         c, q = math.cos(t)*scale, math.sin(t)*scale
         draw.polygon([(x+dx+c*(a-x)-q*(b-y), y+dy+q*(a-x)+c*(b-y))
-                      for a,b in points], fill=opacity)
+                      for a,b in points], fill=255)
 
     def interpolate_frame(self, data, frame_idx, total_frames):
         """
@@ -461,8 +460,9 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "H3MaskPuppeteer": "H3 Mask Puppeteer"
+    "H3MaskPuppeteer": "H3 Mask inpaint Puppeteer"
 }
 
 # Add web directory for serving static files
 WEB_DIRECTORY = "./web"
+

@@ -1,15 +1,15 @@
 [project]
 name = "comfyui-h3-maskpuppeteer"
-version = "0.2.3"
-description = "Interactive video mask animation and preparation for MiniMax H3 and ComfyUI."
+version = "0.2.4"
+description = "Video mask editor and clip splitter for MiniMax H3 inpaint in ComfyUI."
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
 dependencies = []
 
 [project.urls]
+Repository = "https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer"
 Upstream = "https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor"
-# Repository = "https://github.com/<owner>/ComfyUI-H3-MaskPuppeteer"
 
 [tool.comfy]
-PublisherId = ""
-DisplayName = "H3 Mask Puppeteer"
+PublisherId = "konstantin-raw-fantasy"
+DisplayName = "H3 Mask inpaint Puppeteer"

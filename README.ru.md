@@ -21,7 +21,7 @@
 Выполните команду в папке `ComfyUI/custom_nodes`, затем перезапустите ComfyUI:
 
 ```bash
-git clone https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer.git
+git clone https://github.com/Konstantin-Raw-Fantasy/H3-Mask-inpaint-Puppeteer.git
 ```
 
 Установка через **ComfyUI Manager** появится после регистрации узла в Comfy Registry. Пока используйте GitHub.

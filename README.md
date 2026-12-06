@@ -21,7 +21,7 @@
 Run this command from `ComfyUI/custom_nodes`, then restart ComfyUI:
 
 ```bash
-git clone https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer.git
+git clone https://github.com/Konstantin-Raw-Fantasy/H3-Mask-inpaint-Puppeteer.git
 ```
 
 **ComfyUI Manager** installation is planned once the node is listed in Comfy Registry. Use GitHub for now.

@@ -7,7 +7,7 @@ requires-python = ">=3.9"
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer"
+Repository = "https://github.com/Konstantin-Raw-Fantasy/H3-Mask-inpaint-Puppeteer"
 Upstream = "https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor"
 
 [tool.comfy]

@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-h3-maskpuppeteer"
-version = "0.2.2"
+version = "0.2.3"
 description = "Interactive video mask animation and preparation for MiniMax H3 and ComfyUI."
 license = { file = "LICENSE" }
 requires-python = ">=3.9"
@@ -8,7 +8,7 @@ dependencies = []
 
 [project.urls]
 Upstream = "https://github.com/BISAM20/ComfyUI-AnimatedMaskEditor"
-Repository = "https://github.com/Konstantin-Raw-Fantasy/ComfyUI-H3-MaskPuppeteer"
+# Repository = "https://github.com/<owner>/ComfyUI-H3-MaskPuppeteer"
 
 [tool.comfy]
 PublisherId = ""

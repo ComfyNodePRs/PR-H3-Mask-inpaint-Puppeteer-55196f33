@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+- Trim end now cuts back to the last `17n+5` frame count that fits inside the trim instead of extending past it. The output never ends on a duplicated last frame: every output frame is a real source frame, the audio ends on the same frame as the video, and the length is always valid for MiniMax H3. A 10 second trim at 24 FPS yields 226 frames (9.417 s) instead of 243 with 3 held frames.
+
 ## 0.2.2
 
 - Made Save mask & return a clearly marked, fixed action below the scrolling timeline, with the next step shown below it.

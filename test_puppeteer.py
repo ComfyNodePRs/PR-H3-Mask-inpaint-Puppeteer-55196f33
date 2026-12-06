@@ -81,7 +81,7 @@ class Tests(unittest.TestCase):
             out=H3MaskPuppeteer().generate_masks(x,mask_data=json.dumps(data))
             mask, clean, overlay, white, w, h, count, fps, audio, reference=out
             self.assertIs(reference, overlay)
-            self.assertEqual((w,h,count,fps,audio),(64,32,snap(n,17,5,"ceil"),24.,None))
+            self.assertEqual((w,h,count,fps,audio),(64,32,snap(n,17,5,"floor"),24.,None))
             self.assertEqual(mask[0,16,16],1)
             self.assertEqual(mask[-1,16,48],1)
             self.assertEqual(mask[-1,16,16],0)
@@ -112,32 +112,31 @@ class Tests(unittest.TestCase):
         node = H3MaskPuppeteer()
         with patch("puppeteer.animated_mask_node.decode_video", return_value=(x, {"loaded_fps":30}, None)) as decoder:
             args = dict(video_file="clip.mp4", unique_id="file")
-            self.assertEqual(node.generate_masks(**args)[6:9], (73,24.,None))
-            self.assertEqual(node.generate_masks(mask_grow=2, **args)[6:9], (73,24.,None))
+            self.assertEqual(node.generate_masks(**args)[6:9], (56,24.,None))
+            self.assertEqual(node.generate_masks(mask_grow=2, **args)[6:9], (56,24.,None))
             decoder.assert_called_once()
-            self.assertEqual(node.generate_masks(trim_start_seconds=1, trim_end_seconds=2, **args)[6:9], (39,24.,None))
+            self.assertEqual(node.generate_masks(trim_start_seconds=1, trim_end_seconds=2, **args)[6:9], (22,24.,None))
             self.assertEqual(decoder.call_count, 2)
-            self.assertEqual(node.generate_masks(x, video_info={"loaded_fps":48}, **args)[6:9], (56,24.,None))
+            self.assertEqual(node.generate_masks(x, video_info={"loaded_fps":48}, **args)[6:9], (39,24.,None))
             self.assertEqual(decoder.call_count, 2)
-            self.assertEqual(node.generate_masks(output_width=65, **args)[4:7], (96,32,73))
+            self.assertEqual(node.generate_masks(output_width=65, **args)[4:7], (96,32,56))
             clip.write_bytes(b"replacement clip")
             self.assertNotEqual(H3MaskPuppeteer.IS_CHANGED("clip.mp4"), old_stamp)
             node.generate_masks(output_width=65, **args)
             self.assertEqual(decoder.call_count, 4)
 
-    def test_seconds_trim_and_audio_keep_selected_interval_and_pad(self):
+    def test_seconds_trim_and_audio_cut_back_to_grid(self):
         x = torch.arange(90).float().view(90,1,1,1).expand(-1,32,64,3)/90
         rate = 480
         wave = torch.arange(rate*3).reshape(1,1,-1).float()
         info = {"loaded_fps":30}
         sound = {"waveform":wave, "sample_rate":rate}
         y, fps, synced = prepare_h3(x, 1, 2, 0, 0, "crop", info, sound)
-        self.assertEqual((len(y),fps,synced["sample_rate"]),(39,24.,rate))
+        self.assertEqual((len(y),fps,synced["sample_rate"]),(22,24.,rate))
         self.assertTrue(torch.equal(y[0],x[30]))
-        self.assertTrue(torch.equal(y[-1],x[59]))
-        self.assertEqual(synced["waveform"].shape[-1], 39*rate//24)
-        self.assertTrue(torch.equal(synced["waveform"][..., :rate],wave[..., rate:2*rate]))
-        self.assertFalse(synced["waveform"][..., rate:].any())
+        self.assertTrue(torch.equal(y[-1],x[56]))
+        self.assertEqual(synced["waveform"].shape[-1], 22*rate//24)
+        self.assertTrue(torch.equal(synced["waveform"],wave[..., 480:920]))
         with self.assertRaisesRegex(ValueError, "after trim start"):
             prepare_h3(x, 2, 1, 0, 0, "crop", info)
         with self.assertRaisesRegex(ValueError, "outside"):

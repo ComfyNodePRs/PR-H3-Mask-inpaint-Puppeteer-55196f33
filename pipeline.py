@@ -50,7 +50,7 @@ def snap(n, step, origin, policy):
 
 
 def prepare(video, mode, start, end, source_fps, output_fps, width, height,
-            resize, rounding, video_info=None):
+            resize, rounding, video_info=None, length_rounding=None):
     if video.ndim != 4 or video.shape[-1] != 3 or not len(video):
         raise ValueError("Expected a nonempty ComfyUI RGB IMAGE batch.")
     n, h, w, _ = video.shape
@@ -67,7 +67,7 @@ def prepare(video, mode, start, end, source_fps, output_fps, width, height,
                 else math.floor(duration_frames + .5))
     if mode == "H3":
         tw, th = [snap(x, 32, 0, rounding) for x in (tw, th)]
-        count = snap(count, 17, 5, rounding)
+        count = snap(count, 17, 5, length_rounding or rounding)
     indices = [min(end, start + int(i*fps_in/fps_out + .5)) for i in range(count)]
     if (tw, th) == (w, h) and indices == list(range(start, end+1)):
         return video[start:end+1].detach().cpu(), float(fps_out)
@@ -119,7 +119,8 @@ def prepare_h3(video, start_seconds, end_seconds, width, height, resize, video_i
         # than crop or stretch the source to fit that last bit of the grid.
         resize = "pad"
     video, fps = prepare(video, "H3", start, end-1, source_fps, FPS,
-                         max(0,width), max(0,height), resize, "ceil")
+                         max(0,width), max(0,height), resize, "ceil",
+                         length_rounding="floor")
     if audio is not None:
         rate = int(audio["sample_rate"])
         waveform = audio["waveform"]
